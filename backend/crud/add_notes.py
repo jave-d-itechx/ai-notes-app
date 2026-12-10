@@ -19,6 +19,7 @@ def create_note(note: NoteCreate, db: Session = Depends(get_db)):
     db_note = Note(
         notes_header=note.notes_header,
         notes_body=note.notes_body,
+        auto_save_note=note.auto_save_note,
     )
     db.add(db_note)
     db.commit()

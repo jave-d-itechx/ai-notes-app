@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS notes (
     notes_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     notes_header VARCHAR(255),
     notes_body TEXT,
+    auto_save_note BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -14,19 +14,20 @@ class NoteBase(BaseModel):
 class NoteCreate(NoteBase):
     """Payload for creating a new note."""
 
-    pass
+    auto_save_note: bool = True
 
 
 class NoteUpdate(NoteBase):
     """Payload for updating an existing note."""
 
-    pass
+    auto_save_note: Optional[bool] = None
 
 
 class NoteResponse(NoteBase):
     """Response schema returned for a note record."""
 
     notes_id: int
+    auto_save_note: bool
     created_at: datetime
     updated_at: datetime
 

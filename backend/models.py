@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Identity, Integer, String, Text, func
+from sqlalchemy import Boolean, Column, DateTime, Identity, Integer, String, Text, func, text
 
 from backend.database import Base
 
@@ -11,6 +11,9 @@ class Note(Base):
     notes_id = Column(Integer, Identity(always=True), primary_key=True, index=True)
     notes_header = Column(String(255), nullable=True)
     notes_body = Column(Text, nullable=True)
+    auto_save_note = Column(
+        Boolean, nullable=False, server_default=text("true"), default=True
+    )
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
