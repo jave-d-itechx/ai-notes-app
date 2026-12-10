@@ -1,6 +1,6 @@
 from sqlalchemy import Boolean, Column, DateTime, Identity, Integer, String, Text, func, text
 
-from backend.database import Base
+from backend.app.database import Base
 
 
 class Note(Base):

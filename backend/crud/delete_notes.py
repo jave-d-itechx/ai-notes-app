@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from backend.database import get_db
-from backend.models import Note
+from backend.app.database import get_db
+from backend.app.models import Note
 
 router = APIRouter(prefix="/notes", tags=["Delete"])
 

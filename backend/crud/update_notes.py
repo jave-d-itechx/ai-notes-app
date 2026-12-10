@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from backend.database import get_db
-from backend.models import Note
-from backend.schemas import NoteResponse, NoteUpdate
+from backend.app.database import get_db
+from backend.app.models import Note
+from backend.app.schemas import NoteResponse, NoteUpdate
 
 router = APIRouter(prefix="/notes", tags=["Update"])
 

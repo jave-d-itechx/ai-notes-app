@@ -3,9 +3,9 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from backend.database import get_db
-from backend.models import Note
-from backend.schemas import NoteResponse
+from backend.app.database import get_db
+from backend.app.models import Note
+from backend.app.schemas import NoteResponse
 
 router = APIRouter(prefix="/notes", tags=["Read"])
 

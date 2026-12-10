@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.crud import create_router, delete_router, read_router, update_router
-from backend.database import Base, engine
+from backend.app.database import Base, engine
 
 
 @asynccontextmanager

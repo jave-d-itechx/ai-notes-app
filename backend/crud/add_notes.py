@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from backend.database import get_db
-from backend.models import Note
-from backend.schemas import NoteCreate, NoteResponse
+from backend.app.database import get_db
+from backend.app.models import Note
+from backend.app.schemas import NoteCreate, NoteResponse
 
 router = APIRouter(prefix="/notes", tags=["Create"])
 
