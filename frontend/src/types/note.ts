@@ -17,4 +17,18 @@ export interface NotePayload {
 
 export type SaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
 
-export type AiAction = 'summarize' | 'tags' | 'suggest' | null;
+export type AiAction =
+  | 'summarize'
+  | 'title'
+  | 'tags'
+  | 'improve'
+  | 'expand'
+  | 'suggest'
+  | 'ask'
+  | null;
+
+export interface PendingAiPreview {
+  kind: 'title' | 'improve' | 'expand';
+  label: string;
+  value: string;
+}

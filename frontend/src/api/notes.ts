@@ -73,3 +73,30 @@ export function suggestNoteText(
     body: JSON.stringify({ content }),
   });
 }
+
+export function suggestNoteTitle(id: number): Promise<{ id: number; title: string }> {
+  return request<{ id: number; title: string }>(`/api/notes/${id}/title`, {
+    method: 'POST',
+  });
+}
+
+export function improveNoteWriting(id: number): Promise<{ id: number; content: string }> {
+  return request<{ id: number; content: string }>(`/api/notes/${id}/improve`, {
+    method: 'POST',
+  });
+}
+
+export function expandNoteContent(id: number): Promise<{ id: number; content: string }> {
+  return request<{ id: number; content: string }>(`/api/notes/${id}/expand`, {
+    method: 'POST',
+  });
+}
+
+export function askNotes(
+  question: string,
+): Promise<{ question: string; answer: string }> {
+  return request<{ question: string; answer: string }>('/api/notes/ask', {
+    method: 'POST',
+    body: JSON.stringify({ question }),
+  });
+}

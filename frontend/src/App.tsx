@@ -1,19 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  askNotes,
   createNote,
   deleteNote,
+  expandNoteContent,
   fetchNotes,
   generateNoteTags,
+  improveNoteWriting,
   suggestNoteText,
+  suggestNoteTitle,
   summarizeNote,
   updateNote,
 } from "./api/notes";
 import Logo from "./assets/notes_logo.png";
+import { AskNotesModal } from "./components/AskNotesModal";
 import { DeleteConfirmModal } from "./components/DeleteConfirmModal";
 import { EmptyNotesLanding } from "./components/EmptyNotesLanding";
 import { NoteEditor } from "./components/NoteEditor";
 import { Sidebar } from "./components/Sidebar";
-import type { AiAction, Note, SaveStatus } from "./types/note";
+import type {
+  AiAction,
+  Note,
+  PendingAiPreview,
+  SaveStatus,
+} from "./types/note";
 
 const AUTO_SAVE_DELAY_MS = 500;
 
@@ -34,6 +44,12 @@ export function App() {
   const [aiAction, setAiAction] = useState<AiAction>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
+  const [pendingPreview, setPendingPreview] = useState<PendingAiPreview | null>(
+    null,
+  );
+  const [isAskModalOpen, setIsAskModalOpen] = useState(false);
+  const [askAnswer, setAskAnswer] = useState<string | null>(null);
+  const [askError, setAskError] = useState<string | null>(null);
 
   const activeIdRef = useRef<number | null>(null);
   const autoSaveRef = useRef(true);
@@ -263,6 +279,7 @@ export function App() {
     setErrorMessage(null);
     setAiError(null);
     setAiSuggestion(null);
+    setPendingPreview(null);
   };
 
   const handleNewNote = () => {
@@ -279,6 +296,7 @@ export function App() {
     setErrorMessage(null);
     setAiError(null);
     setAiSuggestion(null);
+    setPendingPreview(null);
   };
 
   const requestDeleteNote = (notesId: number) => {
@@ -316,6 +334,7 @@ export function App() {
           setErrorMessage(null);
           setAiError(null);
           setAiSuggestion(null);
+          setPendingPreview(null);
         }
       }
     } catch (err) {
@@ -394,6 +413,101 @@ export function App() {
     setBody(nextBody);
     setAiSuggestion(null);
     scheduleAutoSave(header, nextBody);
+  };
+
+  const handleSuggestTitle = async () => {
+    setAiAction("title");
+    setAiError(null);
+    try {
+      const id = await ensureNoteSavedForAi();
+      if (id === null) return;
+      const res = await suggestNoteTitle(id);
+      setPendingPreview({
+        kind: "title",
+        label: "Suggested Title",
+        value: res.title,
+      });
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "AI is currently unavailable",
+      );
+    } finally {
+      setAiAction(null);
+    }
+  };
+
+  const handleImproveWriting = async () => {
+    setAiAction("improve");
+    setAiError(null);
+    try {
+      const id = await ensureNoteSavedForAi();
+      if (id === null) return;
+      const res = await improveNoteWriting(id);
+      setPendingPreview({
+        kind: "improve",
+        label: "Improved Writing",
+        value: res.content,
+      });
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "AI is currently unavailable",
+      );
+    } finally {
+      setAiAction(null);
+    }
+  };
+
+  const handleExpandNote = async () => {
+    setAiAction("expand");
+    setAiError(null);
+    try {
+      const id = await ensureNoteSavedForAi();
+      if (id === null) return;
+      const res = await expandNoteContent(id);
+      setPendingPreview({
+        kind: "expand",
+        label: "Expanded Note",
+        value: res.content,
+      });
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "AI is currently unavailable",
+      );
+    } finally {
+      setAiAction(null);
+    }
+  };
+
+  const handleAcceptPreview = async () => {
+    if (!pendingPreview) return;
+
+    if (pendingPreview.kind === "title") {
+      const nextTitle = pendingPreview.value;
+      setHeader(nextTitle);
+      latestDraftRef.current = { ...latestDraftRef.current, header: nextTitle };
+    } else {
+      const nextBody = pendingPreview.value;
+      setBody(nextBody);
+      latestDraftRef.current = { ...latestDraftRef.current, body: nextBody };
+    }
+
+    setPendingPreview(null);
+    await persistDraft();
+  };
+
+  const handleAskNotes = async (question: string) => {
+    setAiAction("ask");
+    setAskError(null);
+    try {
+      const res = await askNotes(question);
+      setAskAnswer(res.answer);
+    } catch (err) {
+      setAskError(
+        err instanceof Error ? err.message : "AI is currently unavailable",
+      );
+    } finally {
+      setAiAction(null);
+    }
   };
 
   const filteredNotes = useMemo(() => {
@@ -486,6 +600,10 @@ export function App() {
         onSelectNote={handleSelectNote}
         onNewNote={handleNewNote}
         onDeleteNote={requestDeleteNote}
+        onOpenAskNotes={() => {
+          setAskError(null);
+          setIsAskModalOpen(true);
+        }}
       />
 
       {!loading && notes.length === 0 && !isComposingNew ? (
@@ -503,6 +621,7 @@ export function App() {
           aiAction={aiAction}
           aiError={aiError}
           aiSuggestion={aiSuggestion}
+          pendingPreview={pendingPreview}
           updatedAt={activeNote?.updated_at ?? null}
           onHeaderChange={handleHeaderChange}
           onBodyChange={handleBodyChange}
@@ -515,10 +634,30 @@ export function App() {
           }}
           onRetrySave={() => void persistDraft()}
           onSummarize={() => void handleSummarize()}
+          onSuggestTitle={() => void handleSuggestTitle()}
           onGenerateTags={() => void handleGenerateTags()}
+          onImproveWriting={() => void handleImproveWriting()}
+          onExpandNote={() => void handleExpandNote()}
           onSuggestText={() => void handleSuggestText()}
           onInsertSuggestion={handleInsertSuggestion}
           onDismissSuggestion={() => setAiSuggestion(null)}
+          onAcceptPreview={() => void handleAcceptPreview()}
+          onRejectPreview={() => setPendingPreview(null)}
+        />
+      )}
+
+      {isAskModalOpen && (
+        <AskNotesModal
+          isOpen={isAskModalOpen}
+          isLoading={aiAction === "ask"}
+          answer={askAnswer}
+          error={askError}
+          onClose={() => {
+            setIsAskModalOpen(false);
+            setAskAnswer(null);
+            setAskError(null);
+          }}
+          onAsk={(q) => void handleAskNotes(q)}
         />
       )}
 

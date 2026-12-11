@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { AiAction, SaveStatus } from "../types/note";
+import type { AiAction, PendingAiPreview, SaveStatus } from "../types/note";
 
 interface NoteEditorProps {
   activeNoteId: number | null;
@@ -13,6 +13,7 @@ interface NoteEditorProps {
   aiAction: AiAction;
   aiError: string | null;
   aiSuggestion: string | null;
+  pendingPreview: PendingAiPreview | null;
   updatedAt: string | null;
   onHeaderChange: (value: string) => void;
   onBodyChange: (value: string) => void;
@@ -21,10 +22,15 @@ interface NoteEditorProps {
   onDelete: () => void;
   onRetrySave: () => void;
   onSummarize: () => void;
+  onSuggestTitle: () => void;
   onGenerateTags: () => void;
+  onImproveWriting: () => void;
+  onExpandNote: () => void;
   onSuggestText: () => void;
   onInsertSuggestion: () => void;
   onDismissSuggestion: () => void;
+  onAcceptPreview: () => void;
+  onRejectPreview: () => void;
 }
 
 function StatusBadge({
@@ -95,6 +101,7 @@ export function NoteEditor({
   aiAction,
   aiError,
   aiSuggestion,
+  pendingPreview,
   updatedAt,
   onHeaderChange,
   onBodyChange,
@@ -103,10 +110,15 @@ export function NoteEditor({
   onDelete,
   onRetrySave,
   onSummarize,
+  onSuggestTitle,
   onGenerateTags,
+  onImproveWriting,
+  onExpandNote,
   onSuggestText,
   onInsertSuggestion,
   onDismissSuggestion,
+  onAcceptPreview,
+  onRejectPreview,
 }: NoteEditorProps) {
   const mirrorRef = useRef<HTMLDivElement | null>(null);
 
@@ -247,65 +259,53 @@ export function NoteEditor({
             type="button"
             disabled={!trimmedBody || isAiBusy}
             onClick={onSummarize}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 shadow-2xs transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 shadow-2xs transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <svg
-              className="h-3.5 w-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"
-              />
-            </svg>
             {aiAction === "summarize" ? "Summarizing..." : "Summarize"}
+          </button>
+
+          <button
+            type="button"
+            disabled={!trimmedBody || isAiBusy}
+            onClick={onSuggestTitle}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {aiAction === "title" ? "Titling..." : "Suggest Title"}
           </button>
 
           <button
             type="button"
             disabled={!canRunAi || isAiBusy}
             onClick={onGenerateTags}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <svg
-              className="h-3.5 w-3.5 text-stone-500"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"
-              />
-            </svg>
-            {aiAction === "tags" ? "Generating tags..." : "Generate Tags"}
+            {aiAction === "tags" ? "Tagging..." : "Generate Tags"}
+          </button>
+
+          <button
+            type="button"
+            disabled={!trimmedBody || isAiBusy}
+            onClick={onImproveWriting}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {aiAction === "improve" ? "Improving..." : "Improve Writing"}
+          </button>
+
+          <button
+            type="button"
+            disabled={!trimmedBody || isAiBusy}
+            onClick={onExpandNote}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {aiAction === "expand" ? "Expanding..." : "Expand Note"}
           </button>
 
           <button
             type="button"
             disabled={!canRunAi || isAiBusy}
             onClick={onSuggestText}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-stone-300 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <svg
-              className="h-3.5 w-3.5 text-amber-500"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"
-              />
-            </svg>
             {aiAction === "suggest" ? "Predicting..." : "Suggest Next"}
           </button>
         </div>
@@ -346,8 +346,37 @@ export function NoteEditor({
             className="w-full border-b border-stone-100 bg-transparent pb-4 text-3xl font-bold tracking-tight text-stone-900 placeholder:text-stone-300 focus:border-stone-200 focus:outline-none sm:text-4xl"
           />
 
-          {(parsedTags.length > 0 || summary) && (
+          {(parsedTags.length > 0 || summary || pendingPreview) && (
             <div className="mt-4 space-y-3">
+              {pendingPreview && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold tracking-wider text-emerald-800 uppercase">
+                      {pendingPreview.label} — Preview
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={onAcceptPreview}
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onRejectPreview}
+                        className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-600 transition hover:bg-stone-100"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mt-2.5 text-sm leading-relaxed whitespace-pre-wrap text-stone-800">
+                    {pendingPreview.value}
+                  </p>
+                </div>
+              )}
+
               {parsedTags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   {parsedTags.map((tag) => (
