@@ -29,25 +29,25 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export function fetchNotes(): Promise<Note[]> {
-  return request<Note[]>('/notes/');
+  return request<Note[]>('/api/notes');
 }
 
 export function createNote(payload: NotePayload): Promise<Note> {
-  return request<Note>('/notes/', {
+  return request<Note>('/api/notes', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-export function updateNote(notesId: number, payload: NotePayload): Promise<Note> {
-  return request<Note>(`/notes/${notesId}`, {
-    method: 'PATCH',
+export function updateNote(id: number, payload: NotePayload): Promise<Note> {
+  return request<Note>(`/api/notes/${id}`, {
+    method: 'PUT',
     body: JSON.stringify(payload),
   });
 }
 
-export function deleteNote(notesId: number): Promise<{ detail: string; notes_id: number }> {
-  return request<{ detail: string; notes_id: number }>(`/notes/${notesId}`, {
+export function deleteNote(id: number): Promise<{ detail: string; id: number }> {
+  return request<{ detail: string; id: number }>(`/api/notes/${id}`, {
     method: 'DELETE',
   });
 }

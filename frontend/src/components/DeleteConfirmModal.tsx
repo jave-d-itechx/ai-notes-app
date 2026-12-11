@@ -29,7 +29,7 @@ export function DeleteConfirmModal({
 
   if (!note) return null;
 
-  const title = note.notes_header?.trim() || 'Untitled Note';
+  const title = note.title?.trim() || 'Untitled Note';
 
   return (
     <div

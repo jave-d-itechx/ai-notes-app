@@ -5,11 +5,11 @@ from backend.app.database import get_db
 from backend.app.models import Note
 from backend.app.schemas import NoteCreate, NoteResponse
 
-router = APIRouter(prefix="/notes", tags=["Create"])
+router = APIRouter(prefix="/api/notes", tags=["Create"])
 
 
 @router.post(
-    "/",
+    "",
     response_model=NoteResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Create a new note",
@@ -17,8 +17,8 @@ router = APIRouter(prefix="/notes", tags=["Create"])
 def create_note(note: NoteCreate, db: Session = Depends(get_db)):
     """Insert a new note into the `notes` table."""
     db_note = Note(
-        notes_header=note.notes_header,
-        notes_body=note.notes_body,
+        title=note.title,
+        content=note.content,
         auto_save_note=note.auto_save_note,
     )
     db.add(db_note)

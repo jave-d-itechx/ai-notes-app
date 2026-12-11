@@ -4,13 +4,15 @@ from backend.app.database import Base
 
 
 class Note(Base):
-    """SQLAlchemy model matching the `notes` table in notes_db.sql."""
+    """SQLAlchemy model matching the `notes` table specification."""
 
     __tablename__ = "notes"
 
-    notes_id = Column(Integer, Identity(always=True), primary_key=True, index=True)
-    notes_header = Column(String(255), nullable=True)
-    notes_body = Column(Text, nullable=True)
+    id = Column(Integer, Identity(always=True), primary_key=True, index=True)
+    title = Column(String(255), nullable=False, server_default=text("''"), default="")
+    content = Column(Text, nullable=False, server_default=text("''"), default="")
+    summary = Column(Text, nullable=True)
+    tags = Column(String(255), nullable=True)
     auto_save_note = Column(
         Boolean, nullable=False, server_default=text("true"), default=True
     )

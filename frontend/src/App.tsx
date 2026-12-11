@@ -47,15 +47,15 @@ export function App() {
         setNotes(data);
         if (data.length > 0) {
           const first = data[0];
-          activeIdRef.current = first.notes_id;
+          activeIdRef.current = first.id;
           autoSaveRef.current = first.auto_save_note;
           latestDraftRef.current = {
-            header: first.notes_header ?? "",
-            body: first.notes_body ?? "",
+            header: first.title ?? "",
+            body: first.content ?? "",
           };
-          setActiveNoteId(first.notes_id);
-          setHeader(first.notes_header ?? "");
-          setBody(first.notes_body ?? "");
+          setActiveNoteId(first.id);
+          setHeader(first.title ?? "");
+          setBody(first.content ?? "");
           setAutoSaveEnabled(first.auto_save_note);
           setSaveStatus("saved");
         }
@@ -98,16 +98,16 @@ export function App() {
 
       try {
         const created = await createNote({
-          notes_header: draft.header || null,
-          notes_body: draft.body || null,
+          title: draft.header,
+          content: draft.body,
           auto_save_note: autoSaveFlag,
         });
 
         setNotes((prev) => [created, ...prev]);
 
         if (activeIdRef.current === null) {
-          activeIdRef.current = created.notes_id;
-          setActiveNoteId(created.notes_id);
+          activeIdRef.current = created.id;
+          setActiveNoteId(created.id);
         }
 
         const changedWhileSaving =
@@ -135,13 +135,13 @@ export function App() {
 
     try {
       const updated = await updateNote(targetId, {
-        notes_header: draft.header || null,
-        notes_body: draft.body || null,
+        title: draft.header,
+        content: draft.body,
         auto_save_note: autoSaveFlag,
       });
 
       setNotes((prev) => {
-        const remaining = prev.filter((n) => n.notes_id !== updated.notes_id);
+        const remaining = prev.filter((n) => n.id !== updated.id);
         return [updated, ...remaining];
       });
 
@@ -203,13 +203,13 @@ export function App() {
           auto_save_note: nextValue,
           ...(nextValue
             ? {
-                notes_header: latestDraftRef.current.header || null,
-                notes_body: latestDraftRef.current.body || null,
+                title: latestDraftRef.current.header,
+                content: latestDraftRef.current.body,
               }
             : {}),
         });
         setNotes((prev) =>
-          prev.map((n) => (n.notes_id === updated.notes_id ? updated : n)),
+          prev.map((n) => (n.id === updated.id ? updated : n)),
         );
         if (nextValue) {
           setSaveStatus("saved");
@@ -235,12 +235,12 @@ export function App() {
 
   const handleSelectNote = (note: Note) => {
     clearPendingSave();
-    const nextHeader = note.notes_header ?? "";
-    const nextBody = note.notes_body ?? "";
-    activeIdRef.current = note.notes_id;
+    const nextHeader = note.title ?? "";
+    const nextBody = note.content ?? "";
+    activeIdRef.current = note.id;
     autoSaveRef.current = note.auto_save_note;
     latestDraftRef.current = { header: nextHeader, body: nextBody };
-    setActiveNoteId(note.notes_id);
+    setActiveNoteId(note.id);
     setHeader(nextHeader);
     setBody(nextBody);
     setAutoSaveEnabled(note.auto_save_note);
@@ -264,7 +264,7 @@ export function App() {
   };
 
   const requestDeleteNote = (notesId: number) => {
-    const target = notes.find((n) => n.notes_id === notesId) ?? null;
+    const target = notes.find((n) => n.id === notesId) ?? null;
     if (target) {
       setNotePendingDelete(target);
     }
@@ -272,12 +272,12 @@ export function App() {
 
   const handleConfirmDelete = async () => {
     if (!notePendingDelete) return;
-    const notesId = notePendingDelete.notes_id;
+    const notesId = notePendingDelete.id;
     setIsDeleting(true);
 
     try {
       await deleteNote(notesId);
-      const remaining = notes.filter((n) => n.notes_id !== notesId);
+      const remaining = notes.filter((n) => n.id !== notesId);
       setNotes(remaining);
       setNotePendingDelete(null);
 
@@ -311,14 +311,14 @@ export function App() {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return notes;
     return notes.filter((note) => {
-      const title = (note.notes_header ?? "").toLowerCase();
-      const content = (note.notes_body ?? "").toLowerCase();
+      const title = (note.title ?? "").toLowerCase();
+      const content = (note.content ?? "").toLowerCase();
       return title.includes(query) || content.includes(query);
     });
   }, [notes, searchQuery]);
 
   const activeNote = useMemo(
-    () => notes.find((n) => n.notes_id === activeNoteId) ?? null,
+    () => notes.find((n) => n.id === activeNoteId) ?? null,
     [notes, activeNoteId],
   );
 

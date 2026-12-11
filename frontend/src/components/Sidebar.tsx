@@ -184,12 +184,12 @@ export function Sidebar({
         ) : (
           <ul className="space-y-1">
             {notes.map((note) => {
-              const isActive = note.notes_id === activeNoteId;
-              const title = note.notes_header?.trim() || "Untitled Note";
-              const preview = note.notes_body?.trim() || "No additional text";
+              const isActive = note.id === activeNoteId;
+              const title = note.title?.trim() || "Untitled Note";
+              const preview = note.content?.trim() || "No additional text";
 
               return (
-                <li key={note.notes_id}>
+                <li key={note.id}>
                   <div
                     role="button"
                     tabIndex={0}
@@ -231,7 +231,7 @@ export function Sidebar({
                       title="Delete note"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onDeleteNote(note.notes_id);
+                        onDeleteNote(note.id);
                       }}
                       className="rounded p-1 text-stone-400 opacity-0 transition group-hover:opacity-100 hover:bg-red-50 hover:text-red-600 focus:opacity-100"
                     >

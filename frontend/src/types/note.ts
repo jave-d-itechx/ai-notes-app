@@ -1,15 +1,17 @@
 export interface Note {
-  notes_id: number;
-  notes_header: string | null;
-  notes_body: string | null;
+  id: number;
+  title: string;
+  content: string;
+  summary: string | null;
+  tags: string | null;
   auto_save_note: boolean;
   created_at: string;
   updated_at: string;
 }
 
 export interface NotePayload {
-  notes_header?: string | null;
-  notes_body?: string | null;
+  title?: string;
+  content?: string;
   auto_save_note?: boolean;
 }
 

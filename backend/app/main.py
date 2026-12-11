@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 import os
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
+from backend.app.database import Base, engine, get_db
 from backend.crud import create_router, delete_router, read_router, update_router
-from backend.app.database import Base, engine
 
 
 @asynccontextmanager
@@ -43,6 +45,22 @@ app.include_router(delete_router)
 
 
 @app.get("/", tags=["Health"])
-def health_check():
+def root():
     """Verify that the API is running."""
     return {"status": "ok", "message": "Notes App API is running"}
+
+
+@app.get("/api/health", tags=["Health"])
+def health_check(db: Session = Depends(get_db)):
+    """Report database connectivity (and AI status placeholder)."""
+    try:
+        db.execute(text("SELECT 1"))
+        db_status = "connected"
+    except Exception as exc:
+        db_status = f"error: {exc}"
+
+    return {
+        "status": "ok" if db_status == "connected" else "degraded",
+        "database": db_status,
+        "ai": "not configured",
+    }
