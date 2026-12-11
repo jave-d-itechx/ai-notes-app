@@ -16,3 +16,5 @@ export interface NotePayload {
 }
 
 export type SaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
+
+export type AiAction = 'summarize' | 'tags' | 'suggest' | null;

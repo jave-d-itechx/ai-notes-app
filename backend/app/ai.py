@@ -1,8 +1,11 @@
 import os
+from dotenv import load_dotenv
 import httpx
 from fastapi import HTTPException, status
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+load_dotenv()
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b")
 
 

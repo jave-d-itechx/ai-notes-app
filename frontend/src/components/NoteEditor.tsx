@@ -1,12 +1,17 @@
-import type { SaveStatus } from "../types/note";
+import type { AiAction, SaveStatus } from "../types/note";
 
 interface NoteEditorProps {
   activeNoteId: number | null;
   header: string;
   body: string;
+  summary: string | null;
+  tags: string | null;
   autoSaveEnabled: boolean;
   saveStatus: SaveStatus;
   errorMessage: string | null;
+  aiAction: AiAction;
+  aiError: string | null;
+  aiSuggestion: string | null;
   updatedAt: string | null;
   onHeaderChange: (value: string) => void;
   onBodyChange: (value: string) => void;
@@ -14,6 +19,11 @@ interface NoteEditorProps {
   onManualSave: () => void;
   onDelete: () => void;
   onRetrySave: () => void;
+  onSummarize: () => void;
+  onGenerateTags: () => void;
+  onSuggestText: () => void;
+  onInsertSuggestion: () => void;
+  onDismissSuggestion: () => void;
 }
 
 function StatusBadge({
@@ -76,9 +86,14 @@ export function NoteEditor({
   activeNoteId,
   header,
   body,
+  summary,
+  tags,
   autoSaveEnabled,
   saveStatus,
   errorMessage,
+  aiAction,
+  aiError,
+  aiSuggestion,
   updatedAt,
   onHeaderChange,
   onBodyChange,
@@ -86,13 +101,26 @@ export function NoteEditor({
   onManualSave,
   onDelete,
   onRetrySave,
+  onSummarize,
+  onGenerateTags,
+  onSuggestText,
+  onInsertSuggestion,
+  onDismissSuggestion,
 }: NoteEditorProps) {
   const trimmedBody = body.trim();
   const wordCount = trimmedBody ? trimmedBody.split(/\s+/).length : 0;
   const charCount = body.length;
+  const parsedTags = tags
+    ? tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : [];
+  const isAiBusy = aiAction !== null;
+  const canRunAi = Boolean(trimmedBody || header.trim());
 
   return (
-    <main className="flex flex-1 flex-col bg-white">
+    <main className="flex flex-1 flex-col overflow-hidden bg-white">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 bg-white/90 px-6 py-3.5 backdrop-blur-xs">
         <div className="flex items-center gap-3">
           <StatusBadge
@@ -114,7 +142,7 @@ export function NoteEditor({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             role="switch"
@@ -176,32 +204,135 @@ export function NoteEditor({
         </div>
       </header>
 
+      <div className="flex flex-wrap items-center gap-2 border-b border-stone-100 bg-stone-50/60 px-6 py-2.5">
+        <span className="mr-1 text-xs font-semibold tracking-wide text-stone-400 uppercase">
+          AI Tools
+        </span>
+
+        <button
+          type="button"
+          disabled={!trimmedBody || isAiBusy}
+          onClick={onSummarize}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {aiAction === "summarize" ? "Summarizing..." : "Summarize"}
+        </button>
+
+        <button
+          type="button"
+          disabled={!canRunAi || isAiBusy}
+          onClick={onGenerateTags}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {aiAction === "tags" ? "Generating tags..." : "Generate Tags"}
+        </button>
+
+        <button
+          type="button"
+          disabled={!canRunAi || isAiBusy}
+          onClick={onSuggestText}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {aiAction === "suggest" ? "Predicting..." : "Suggest Next"}
+        </button>
+      </div>
+
       {errorMessage && (
         <div className="border-b border-red-200 bg-red-50 px-6 py-2.5 text-sm text-red-700">
           {errorMessage}
         </div>
       )}
 
-      <div className="flex w-full max-w-4xl flex-1 flex-col px-6 py-8 sm:px-12 sm:py-10">
-        <input
-          type="text"
-          maxLength={255}
-          value={header}
-          onChange={(e) => onHeaderChange(e.target.value)}
-          placeholder="Note header....."
-          className="w-full border-b border-stone-100 bg-transparent pb-4 text-3xl font-bold tracking-tight text-stone-900 placeholder:text-stone-300 focus:border-stone-200 focus:outline-none sm:text-4xl"
-        />
+      {aiError && (
+        <div className="border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-sm text-amber-800">
+          {aiError}
+        </div>
+      )}
 
-        <textarea
-          value={body}
-          onChange={(e) => onBodyChange(e.target.value)}
-          placeholder={
-            autoSaveEnabled
-              ? "Start writing your note....."
-              : "Start writing your note..... Click Save when ready."
-          }
-          className="mt-6 w-full flex-1 resize-none border-none bg-transparent text-lg leading-8 text-stone-700 placeholder:text-stone-300 focus:outline-none"
-        />
+      <div className="flex flex-1 flex-col overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-8 sm:px-12 sm:py-10">
+          <input
+            type="text"
+            maxLength={255}
+            value={header}
+            onChange={(e) => onHeaderChange(e.target.value)}
+            placeholder="Note header....."
+            className="w-full border-b border-stone-100 bg-transparent pb-4 text-3xl font-bold tracking-tight text-stone-900 placeholder:text-stone-300 focus:border-stone-200 focus:outline-none sm:text-4xl"
+          />
+
+          <textarea
+            value={body}
+            onChange={(e) => onBodyChange(e.target.value)}
+            placeholder={
+              autoSaveEnabled
+                ? "Start writing your note....."
+                : "Start writing your note..... Click Save when ready."
+            }
+            className="mt-6 min-h-56 w-full flex-1 resize-none border-none bg-transparent text-lg leading-8 text-stone-700 placeholder:text-stone-300 focus:outline-none"
+          />
+
+          {(aiSuggestion || summary || parsedTags.length > 0) && (
+            <section className="mt-6 space-y-3 rounded-2xl border border-stone-200 bg-stone-50/80 p-4 sm:p-5">
+              {aiSuggestion && (
+                <div className="rounded-xl border border-amber-200 bg-white p-3.5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tracking-wide text-amber-700 uppercase">
+                      Suggested Continuation
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={onInsertSuggestion}
+                        className="rounded-lg bg-stone-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-stone-800"
+                      >
+                        Insert
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onDismissSuggestion}
+                        className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-600 transition hover:bg-stone-100"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-stone-700">
+                    {aiSuggestion}
+                  </p>
+                </div>
+              )}
+
+              {summary && (
+                <div>
+                  <h3 className="text-xs font-semibold tracking-wide text-stone-500 uppercase">
+                    AI Summary
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-stone-700">
+                    {summary}
+                  </p>
+                </div>
+              )}
+
+              {parsedTags.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-semibold tracking-wide text-stone-500 uppercase">
+                    Tags
+                  </h3>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {parsedTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-medium text-stone-700"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
       </div>
 
       <footer className="flex items-center justify-between border-t border-stone-100 px-6 py-2.5 text-xs text-stone-400">
@@ -209,6 +340,9 @@ export function NoteEditor({
           {wordCount} {wordCount === 1 ? "word" : "words"} · {charCount}{" "}
           {charCount === 1 ? "character" : "characters"}
         </span>
+        {autoSaveEnabled && (
+          <span className="hidden sm:inline">Auto-saving every 500ms</span>
+        )}
       </footer>
     </main>
   );

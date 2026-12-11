@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createNote, deleteNote, fetchNotes, updateNote } from "./api/notes";
+import {
+  createNote,
+  deleteNote,
+  fetchNotes,
+  generateNoteTags,
+  suggestNoteText,
+  summarizeNote,
+  updateNote,
+} from "./api/notes";
 import Logo from "./assets/notes_logo.png";
 import { DeleteConfirmModal } from "./components/DeleteConfirmModal";
 import { EmptyNotesLanding } from "./components/EmptyNotesLanding";
 import { NoteEditor } from "./components/NoteEditor";
 import { Sidebar } from "./components/Sidebar";
-import type { Note, SaveStatus } from "./types/note";
+import type { AiAction, Note, SaveStatus } from "./types/note";
 
 const AUTO_SAVE_DELAY_MS = 500;
 
@@ -23,6 +31,9 @@ export function App() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isComposingNew, setIsComposingNew] = useState(false);
+  const [aiAction, setAiAction] = useState<AiAction>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
 
   const activeIdRef = useRef<number | null>(null);
   const autoSaveRef = useRef(true);
@@ -247,6 +258,8 @@ export function App() {
     setIsComposingNew(false);
     setSaveStatus("saved");
     setErrorMessage(null);
+    setAiError(null);
+    setAiSuggestion(null);
   };
 
   const handleNewNote = () => {
@@ -261,6 +274,8 @@ export function App() {
     setIsComposingNew(true);
     setSaveStatus("idle");
     setErrorMessage(null);
+    setAiError(null);
+    setAiSuggestion(null);
   };
 
   const requestDeleteNote = (notesId: number) => {
@@ -296,6 +311,8 @@ export function App() {
           setIsComposingNew(false);
           setSaveStatus("idle");
           setErrorMessage(null);
+          setAiError(null);
+          setAiSuggestion(null);
         }
       }
     } catch (err) {
@@ -305,6 +322,75 @@ export function App() {
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  const ensureNoteSavedForAi = async (): Promise<number | null> => {
+    clearPendingSave();
+    if (activeIdRef.current === null || saveStatus === "unsaved") {
+      await persistDraft();
+    }
+    return activeIdRef.current;
+  };
+
+  const handleSummarize = async () => {
+    setAiAction("summarize");
+    setAiError(null);
+    try {
+      const id = await ensureNoteSavedForAi();
+      if (id === null) return;
+      const updated = await summarizeNote(id);
+      setNotes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "AI is currently unavailable",
+      );
+    } finally {
+      setAiAction(null);
+    }
+  };
+
+  const handleGenerateTags = async () => {
+    setAiAction("tags");
+    setAiError(null);
+    try {
+      const id = await ensureNoteSavedForAi();
+      if (id === null) return;
+      const updated = await generateNoteTags(id);
+      setNotes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "AI is currently unavailable",
+      );
+    } finally {
+      setAiAction(null);
+    }
+  };
+
+  const handleSuggestText = async () => {
+    setAiAction("suggest");
+    setAiError(null);
+    try {
+      const id = await ensureNoteSavedForAi();
+      if (id === null) return;
+      const res = await suggestNoteText(id, latestDraftRef.current.body);
+      setAiSuggestion(res.suggestion);
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "AI is currently unavailable",
+      );
+    } finally {
+      setAiAction(null);
+    }
+  };
+
+  const handleInsertSuggestion = () => {
+    if (!aiSuggestion) return;
+    const separator =
+      body && !body.endsWith(" ") && !body.endsWith("\n") ? " " : "";
+    const nextBody = `${body}${separator}${aiSuggestion}`;
+    setBody(nextBody);
+    setAiSuggestion(null);
+    scheduleAutoSave(header, nextBody);
   };
 
   const filteredNotes = useMemo(() => {
@@ -402,9 +488,14 @@ export function App() {
           activeNoteId={activeNoteId}
           header={header}
           body={body}
+          summary={activeNote?.summary ?? null}
+          tags={activeNote?.tags ?? null}
           autoSaveEnabled={autoSaveEnabled}
           saveStatus={saveStatus}
           errorMessage={errorMessage}
+          aiAction={aiAction}
+          aiError={aiError}
+          aiSuggestion={aiSuggestion}
           updatedAt={activeNote?.updated_at ?? null}
           onHeaderChange={handleHeaderChange}
           onBodyChange={handleBodyChange}
@@ -416,6 +507,11 @@ export function App() {
             }
           }}
           onRetrySave={() => void persistDraft()}
+          onSummarize={() => void handleSummarize()}
+          onGenerateTags={() => void handleGenerateTags()}
+          onSuggestText={() => void handleSuggestText()}
+          onInsertSuggestion={handleInsertSuggestion}
+          onDismissSuggestion={() => setAiSuggestion(null)}
         />
       )}
 

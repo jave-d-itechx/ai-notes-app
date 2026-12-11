@@ -51,3 +51,25 @@ export function deleteNote(id: number): Promise<{ detail: string; id: number }> 
     method: 'DELETE',
   });
 }
+
+export function summarizeNote(id: number): Promise<Note> {
+  return request<Note>(`/api/notes/${id}/summarize`, {
+    method: 'POST',
+  });
+}
+
+export function generateNoteTags(id: number): Promise<Note> {
+  return request<Note>(`/api/notes/${id}/tags`, {
+    method: 'POST',
+  });
+}
+
+export function suggestNoteText(
+  id: number,
+  content?: string,
+): Promise<{ id: number; suggestion: string }> {
+  return request<{ id: number; suggestion: string }>(`/api/notes/${id}/suggest`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  });
+}
