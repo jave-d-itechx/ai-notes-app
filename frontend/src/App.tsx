@@ -196,6 +196,9 @@ export function App() {
 
   const handleBodyChange = (value: string) => {
     setBody(value);
+    if (aiSuggestion) {
+      setAiSuggestion(null);
+    }
     scheduleAutoSave(header, value);
   };
 
@@ -434,7 +437,11 @@ export function App() {
           </button>
 
           <div className="flex items-center gap-2">
-            <img src={Logo} className="h-7 w-7 rounded-lg shadow-xs" alt="Logo" />
+            <img
+              src={Logo}
+              className="h-7 w-7 rounded-lg shadow-xs"
+              alt="Logo"
+            />
             <div>
               <h1 className="text-sm font-semibold leading-tight text-stone-900">
                 Notes
